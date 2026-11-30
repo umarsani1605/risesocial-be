@@ -2,8 +2,8 @@ import { rylsRegistrationService } from '../../services/user/rylsRegistrationSer
 import { rylsDraftService } from '../../services/rylsDraftService.js';
 import { successResponse, errorResponse } from '../../utils/response.js';
 
-const DEFAULT_RYLS_ADMIN_START_DATE = '2026-01-01';
-const DEFAULT_RYLS_ADMIN_END_DATE = '2026-12-31';
+const DEFAULT_RYLS_ADMIN_START_DATE = '2026-12-01';
+const DEFAULT_RYLS_ADMIN_END_DATE = '2027-12-31';
 
 export class AdminRylsRegistrationController {
   constructor() {

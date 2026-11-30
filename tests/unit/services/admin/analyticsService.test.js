@@ -46,8 +46,8 @@ describe('AdminAnalyticsService', () => {
     });
     expect(mockRepository.countUsers).toHaveBeenCalledWith();
     expect(mockRepository.countRylsRegistrations).toHaveBeenCalledWith({
-      start: new Date('2026-01-01T00:00:00.000Z'),
-      end: new Date('2026-12-31T23:59:59.999Z'),
+      start: new Date('2026-12-01T00:00:00.000Z'),
+      end: new Date('2027-12-31T23:59:59.999Z'),
     });
     expect(result.revenueTrend).toHaveLength(30);
     expect(result.rylsTrend).toHaveLength(30);

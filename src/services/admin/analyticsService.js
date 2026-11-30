@@ -54,7 +54,7 @@ export class AdminAnalyticsService {
   }
 
   async getOverview({ now = new Date() } = {}) {
-    const rylsYearRange = yearRange(2026);
+    const rylsYearRange = { start: startOfDay(new Date('2026-12-01T00:00:00Z')), end: yearRange(2027).end };
     const chartRange = this.lastDaysRange(30, now);
 
     const [
