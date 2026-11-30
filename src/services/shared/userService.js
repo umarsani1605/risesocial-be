@@ -189,6 +189,7 @@ export class UserService {
     if (!user) {
       const error = new Error('Invalid email or password');
       error.statusCode = 401;
+      error.reason = 'user_not_found';
       throw error;
     }
 
@@ -196,6 +197,7 @@ export class UserService {
     if (!isValidPassword) {
       const error = new Error('Invalid email or password');
       error.statusCode = 401;
+      error.reason = 'password_mismatch';
       throw error;
     }
 

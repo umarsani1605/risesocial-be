@@ -1,11 +1,43 @@
+import crypto from 'crypto';
+
 import { userService } from '../../services/shared/userService.js';
-import { successResponse, errorResponse } from '../../utils/response.js';
+import { successResponse } from '../../utils/response.js';
 import { captureEvent, identifyUser } from '../../config/posthog.js';
+
+function getEmailLogContext(email) {
+  const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const emailDomain = normalizedEmail.includes('@') ? normalizedEmail.split('@').pop() : null;
+  const emailHash = normalizedEmail
+    ? crypto.createHash('sha256').update(normalizedEmail).digest('hex')
+    : null;
+
+  return {
+    email_domain: emailDomain,
+    email_hash: emailHash,
+  };
+}
 
 export class AuthController {
   async login(request, reply) {
-      const { email, password, rememberMe = false } = request.body;
-      try {
+    const { email, password, rememberMe = false } = request.body;
+    const startedAt = Date.now();
+    const emailLogContext = getEmailLogContext(email);
+
+    request.log.info({
+      channel: 'auth',
+      event: 'auth.login_attempt',
+      request_id: request.id,
+      method: request.method,
+      url: request.url,
+      origin: request.headers.origin,
+      referer: request.headers.referer,
+      user_agent: request.headers['user-agent'],
+      ip: request.ip,
+      remember_me: Boolean(rememberMe),
+      ...emailLogContext,
+    }, '[auth] login attempt');
+
+    try {
       const result = await userService.login(email, password, rememberMe, request.server);
 
       identifyUser(result.user, request);
@@ -16,13 +48,37 @@ export class AuthController {
         method: 'password',
       }, request);
 
+      request.log.info({
+        channel: 'auth',
+        event: 'auth.login_succeeded',
+        request_id: request.id,
+        user_id: result.user.id,
+        role: result.user.role,
+        duration_ms: Date.now() - startedAt,
+        ...emailLogContext,
+      }, '[auth] login succeeded');
+
       return reply.send(successResponse(result, 'Login successful'));
     } catch (error) {
       captureEvent(null, 'auth.login_failed', {
         source: 'backend',
-        identifier: email,
-        reason: error.message,
+        ...emailLogContext,
+        reason: error.reason || error.message,
       }, request);
+
+      request.log.warn({
+        channel: 'auth',
+        event: 'auth.login_failed',
+        request_id: request.id,
+        status_code: error.statusCode || 500,
+        reason: error.reason || error.message,
+        duration_ms: Date.now() - startedAt,
+        origin: request.headers.origin,
+        referer: request.headers.referer,
+        user_agent: request.headers['user-agent'],
+        ip: request.ip,
+        ...emailLogContext,
+      }, '[auth] login failed');
 
       if (error.statusCode === 401) {
         return reply.status(401).send({

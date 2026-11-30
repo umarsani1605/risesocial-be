@@ -1,8 +1,8 @@
 import { convertUsdToIdr } from '../integrations/currencyConverter.js';
 
 export const RYLS_PAYMENT_AMOUNTS_USD = {
-  FULLY_FUNDED: 0.1,
-  SELF_FUNDED: 750,
+  FULLY_FUNDED: 10,
+  SELF_FUNDED: 800,
 };
 
 export const ORDER_ID_CONFIG = {

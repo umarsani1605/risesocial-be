@@ -44,13 +44,33 @@ export function errorHandler(error, request, reply) {
 
   if (error.statusCode) {
     if (error.statusCode >= 500) {
+      logRequestError(error, request, error.statusCode);
       captureException(error, request, error.statusCode);
     }
     return reply.status(error.statusCode).send(errorResponse(error.message, error.statusCode));
   }
 
+  logRequestError(error, request, 500);
   captureException(error, request, 500);
   return reply.status(500).send(errorResponse('Internal Server Error', 500));
+}
+
+function logRequestError(error, request, status_code) {
+  request.log?.error({
+    channel: 'request_error',
+    event: 'request.error',
+    request_id: request.id,
+    method: request.method,
+    url: request.url,
+    origin: request.headers.origin,
+    referer: request.headers.referer,
+    user_agent: request.headers['user-agent'],
+    access_control_request_method: request.headers['access-control-request-method'],
+    access_control_request_headers: request.headers['access-control-request-headers'],
+    ip: request.ip,
+    status_code,
+    err: error,
+  }, '[request] error');
 }
 
 function captureException(error, request, status_code) {
