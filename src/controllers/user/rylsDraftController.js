@@ -1,5 +1,6 @@
 import { rylsDraftService } from '../../services/rylsDraftService.js';
 import { successResponse, errorResponse } from '../../utils/response.js';
+import { recordRylsLead } from '../../services/rylsLeadTracking.js';
 import { captureEvent } from '../../config/posthog.js';
 
 export class UserRylsDraftController {
@@ -11,7 +12,7 @@ export class UserRylsDraftController {
     try {
       const { email, resumeToken, step, formData, scholarshipType } = request.body;
 
-      const result = await this.service.saveDraft({ email, resumeToken, step, formData, scholarshipType });
+      const { draftId, ...result } = await this.service.saveDraft({ email, resumeToken, step, formData, scholarshipType });
 
       captureEvent(null, 'ryls.registration_draft_saved', {
         source: 'backend',
@@ -20,7 +21,14 @@ export class UserRylsDraftController {
         resume_token: result.resumeToken,
       }, request);
 
-      return reply.status(200).send(successResponse(result, 'Draft saved'));
+      let metaLead;
+      try {
+        metaLead = await recordRylsLead({ ...request.body, draftId }, request);
+      } catch {
+        request.log.warn('Failed to record RYLS lead');
+      }
+
+      return reply.status(200).send(successResponse({ ...result, metaLead }, 'Draft saved'));
     } catch (error) {
       throw error;
     }

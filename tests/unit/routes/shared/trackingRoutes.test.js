@@ -29,7 +29,7 @@ describe('trackingRoutes', () => {
         'user-agent': 'Vitest',
       },
       payload: {
-        event_name: 'Lead',
+        event_name: 'ViewContent',
         event_id: 'lead-123',
         event_source_url: 'https://risesocial.org/success',
         pixel_id: 'pixel-123',
@@ -46,7 +46,7 @@ describe('trackingRoutes', () => {
       data: { queued: true },
     }));
     expect(sendEvent).toHaveBeenCalledWith(expect.objectContaining({
-      eventName: 'Lead',
+      eventName: 'ViewContent',
       eventId: 'lead-123',
       eventSourceUrl: 'https://risesocial.org/success',
       pixelId: 'pixel-123',

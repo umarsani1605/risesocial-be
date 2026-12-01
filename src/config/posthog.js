@@ -49,7 +49,7 @@ export function captureEvent(distinctId, event, properties = {}, request) {
     properties: {
       ...properties,
       ...(context.distinctId ? { posthog_distinct_id: context.distinctId } : {}),
-      ...(context.sessionId ? { posthog_session_id: context.sessionId } : {}),
+      ...(context.sessionId ? { $session_id: context.sessionId, posthog_session_id: context.sessionId } : {}),
       ...(context.windowId ? { posthog_window_id: context.windowId } : {}),
       ...(request?.id ? { request_id: request.id } : {}),
     },

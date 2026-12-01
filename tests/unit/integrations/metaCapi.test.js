@@ -120,6 +120,22 @@ describe('metaCapi integration', () => {
     expect(urls).toContain('https://graph.facebook.com/v22.0/secondary-pixel/events?access_token=secondary-token');
   });
 
+  it('retries a transient rejection with the same event ID', async () => {
+    process.env.META_PIXEL_ID = 'global-pixel';
+    process.env.META_ACCESS_TOKEN = 'global-token';
+    fetch.mockResolvedValueOnce({
+      ok: false, status: 503, json: vi.fn().mockResolvedValue({ error: { code: 2 } }),
+    });
+    const { sendEvent } = await import('../../../src/integrations/metaCapi.js');
+
+    await expect(sendEvent({
+      eventName: 'Lead', eventId: 'lead-stable', retryTransient: true,
+    })).resolves.toEqual([{ pixelId: 'global-pixel', accepted: true }]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls.map(([, options]) => JSON.parse(options.body).data[0].event_id))
+      .toEqual(['lead-stable', 'lead-stable']);
+  });
+
   it('skips CAPI without configured credentials', async () => {
     const { sendEvent } = await import('../../../src/integrations/metaCapi.js');
 
