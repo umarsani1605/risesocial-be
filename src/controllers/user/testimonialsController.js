@@ -26,7 +26,7 @@ export class UserTestimonialsController {
 
       return reply.send(successResponse(result, 'Testimonials retrieved successfully'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   };
 

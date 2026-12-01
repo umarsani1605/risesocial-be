@@ -5,7 +5,7 @@ import { emailService } from '../shared/emailService.js';
 import { formatCertificateCode, safeFilename, formatIssuedDate } from '../../utils/certificateHelpers.js';
 import { toFileUrl } from '../../utils/response.js';
 import prisma from '../../config/database.js';
-import { captureEvent } from '../../config/posthog.js';
+import posthog, { captureEvent } from '../../config/posthog.js';
 import path from 'path';
 import fs from 'fs-extra';
 import { fileURLToPath } from 'url';
@@ -576,7 +576,15 @@ export class AdminCohortService {
           certCode: cert.certificate_code,
           certificateUrl,
         })
-        .catch(() => {});
+        // fire-and-forget, but a failed send must stay visible: the student never gets the certificate
+        .catch((error) => {
+          posthog.captureException(error, String(placement.user_id), {
+            context: 'certificate_email',
+            cohort_id: cohortId,
+            placement_id: placementId,
+            certificate_code: cert.certificate_code,
+          });
+        });
 
       return { ...cert, file_url: toFileUrl(cert.file_path) };
     } catch (error) {

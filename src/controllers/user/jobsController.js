@@ -70,7 +70,7 @@ class JobsController {
       const job = await this.jobsService.getJobById(jobId);
 
       if (!job) {
-        return reply.send(errorResponse('Job not found', 404));
+        return reply.status(404).send(errorResponse('Job not found', 404));
       }
 
       return reply.send(successResponse(job, 'Job retrieved successfully'));

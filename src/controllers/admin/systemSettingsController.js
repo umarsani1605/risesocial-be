@@ -30,7 +30,7 @@ export class AdminSystemSettingsController {
         results,
       }, 'Email template test finished'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   }
 
@@ -39,7 +39,7 @@ export class AdminSystemSettingsController {
       const settings = await systemSettingsService.getAllSettings();
       return reply.send(successResponse(settings, 'System settings retrieved successfully'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   }
 
@@ -48,7 +48,7 @@ export class AdminSystemSettingsController {
       const settings = await systemSettingsService.getPublicSiteSettings();
       return reply.send(successResponse(settings, 'Public site settings retrieved successfully'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   }
 
@@ -58,12 +58,12 @@ export class AdminSystemSettingsController {
       const value = await systemSettingsService.getSetting(key);
 
       if (value === null) {
-        return reply.send(errorResponse('Setting not found', 404));
+        return reply.status(404).send(errorResponse('Setting not found', 404));
       }
 
       return reply.send(successResponse({ key, value }, 'Setting retrieved successfully'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   }
 
@@ -74,13 +74,13 @@ export class AdminSystemSettingsController {
 
 
       if (!value) {
-        return reply.send(errorResponse('Value is required', 400));
+        return reply.status(400).send(errorResponse('Value is required', 400));
       }
 
       const setting = await systemSettingsService.setSetting(key, value, description);
       return reply.send(successResponse(setting, 'Setting updated successfully'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   }
 
@@ -94,7 +94,7 @@ export class AdminSystemSettingsController {
 
       return reply.send(successResponse(rateLimit, 'LinkedIn rate limit data retrieved successfully'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   }
 
@@ -104,7 +104,7 @@ export class AdminSystemSettingsController {
       const setting = await systemSettingsService.deleteSetting(key);
       return reply.send(successResponse(setting, 'Setting deleted successfully'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   }
 }

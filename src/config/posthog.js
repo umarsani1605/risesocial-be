@@ -3,6 +3,8 @@ import { PostHog } from 'posthog-node';
 const posthog = new PostHog(process.env.POSTHOG_API_KEY, {
   host: process.env.POSTHOG_HOST,
   enableExceptionAutocapture: true,
+  // DEPLOYMENT.md: PostHog is production-only. This also covers captureException and autocapture.
+  disabled: process.env.NODE_ENV !== 'production',
 });
 
 function readHeader(request, name) {

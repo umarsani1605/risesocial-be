@@ -38,14 +38,11 @@ export function errorHandler(error, request, reply) {
     return handlePrismaError(error, request, reply);
   }
 
-  if (error.message?.includes('jwt') || error.message?.includes('token')) {
-    return reply.status(401).send(errorResponse('Invalid or expired token', 401));
-  }
-
   if (error.statusCode) {
     if (error.statusCode >= 500) {
       logRequestError(error, request, error.statusCode);
       captureException(error, request, error.statusCode);
+      return reply.status(error.statusCode).send(errorResponse('Internal Server Error', error.statusCode));
     }
     return reply.status(error.statusCode).send(errorResponse(error.message, error.statusCode));
   }
@@ -76,7 +73,8 @@ function logRequestError(error, request, status_code) {
 function captureException(error, request, status_code) {
   const distinctId = request.user?.userId ? String(request.user.userId) : undefined;
   posthog.captureException(error, distinctId, {
-    path: request.routerPath ?? request.url,
+    // routerPath was removed in Fastify 5; routeOptions.url is the route pattern (/academies/:id)
+    path: request.routeOptions?.url ?? request.url.split('?')[0],
     method: request.method,
     status_code,
     user_role: request.user?.role,
