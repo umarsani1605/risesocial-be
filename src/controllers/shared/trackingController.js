@@ -4,7 +4,6 @@ import { errorResponse, successResponse } from '../../utils/response.js';
 const ALLOWED_EVENTS = [
   'ViewContent',
   'InitiateCheckout',
-  'Lead',
   'Purchase',
   'CompleteRegistration',
   'CompleteRegistrationStep2',

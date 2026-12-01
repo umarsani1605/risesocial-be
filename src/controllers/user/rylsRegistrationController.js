@@ -1,5 +1,6 @@
 import { rylsRegistrationService } from '../../services/user/rylsRegistrationService.js';
 import { successResponse, errorResponse } from '../../utils/response.js';
+import { recordRylsLead } from '../../services/rylsLeadTracking.js';
 import { captureEvent } from '../../config/posthog.js';
 
 export class UserRylsRegistrationController {
@@ -52,7 +53,13 @@ export class UserRylsRegistrationController {
         payment_id: formData.paymentId ?? null,
       }, request);
 
-      return reply.status(201).send(successResponse(result, 'Registration submitted successfully'));
+      let metaLead;
+      try {
+        metaLead = await recordRylsLead({ ...formData, registrationId: result.registrationId }, request);
+      } catch {
+        request.log.warn({ registrationId: result.registrationId }, 'Failed to record RYLS lead');
+      }
+      return reply.status(201).send(successResponse({ ...result, metaLead }, 'Registration submitted successfully'));
     } catch (error) {
 
       if (error.message.includes('Missing required fields') || error.message.includes('Invalid')) {

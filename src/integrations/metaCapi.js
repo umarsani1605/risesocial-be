@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 
 function normalizeAndHash(value) {
   if (!value) return undefined;
@@ -55,31 +56,34 @@ function buildUserData({ email, phone, firstName, lastName } = {}, { fbp, fbc, c
   };
 }
 
-async function postToCapi(events, { pixelId, accessToken, testEventCode }) {
-  if (!pixelId || !accessToken) {
-    console.warn('[metaCapi] pixelId or accessToken not configured, skipping CAPI');
-    return;
-  }
+export function getConfiguredPixelIds() {
+  return [...new Set(resolveCredentialPairs().map(({ pixelId }) => pixelId))];
+}
 
-  const payload = {
-    data: events,
-    ...(testEventCode && { test_event_code: testEventCode }),
-  };
+async function postToCapi(events, { pixelId, accessToken, testEventCode, retryTransient }) {
+  const payload = { data: events, ...(testEventCode && { test_event_code: testEventCode }) };
+  const maxAttempts = retryTransient ? 3 : 1;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await fetch(`https://graph.facebook.com/v22.0/${pixelId}/events?access_token=${encodeURIComponent(accessToken)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(5000),
+      });
+      const body = await response.json().catch(() => null);
+      if (response.ok && body?.events_received > 0) return { pixelId, accepted: true };
 
-  try {
-    const response = await fetch(`https://graph.facebook.com/v22.0/${pixelId}/events?access_token=${accessToken}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const body = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      console.warn('[metaCapi] non-200 response', { pixelId, statusCode: response.status, body });
+      console.warn('[metaCapi] event not accepted', {
+        pixelId, statusCode: response.status, code: body?.error?.code, traceId: body?.fbtrace_id ?? body?.error?.fbtrace_id,
+      });
+      if (response.status !== 429 && response.status < 500) break;
+    } catch {
+      console.warn('[metaCapi] request failed', { pixelId, attempt });
     }
-  } catch (error) {
-    console.error('[metaCapi] fetch error', { pixelId, error });
+    if (attempt < maxAttempts) await delay(500 * attempt);
   }
+  return { pixelId, accepted: false };
 }
 
 export async function sendEvent({
@@ -93,11 +97,12 @@ export async function sendEvent({
   fbc,
   clientIp,
   userAgent,
+  retryTransient = false,
 }) {
   const pairs = resolveCredentialPairs(pixelId);
   if (pairs.length === 0) {
     console.warn('[metaCapi] no pixel/token pair configured, skipping CAPI');
-    return;
+    return [];
   }
 
   const eventPayload = {
@@ -111,8 +116,9 @@ export async function sendEvent({
   };
 
   const testEventCode = process.env.META_TEST_EVENT_CODE || undefined;
-  await Promise.all(
-    pairs.map((pair) => postToCapi([eventPayload], { ...pair, testEventCode })),
+  const uniquePairs = [...new Map(pairs.map(pair => [pair.pixelId, pair])).values()];
+  return Promise.all(
+    uniquePairs.map((pair) => postToCapi([eventPayload], { ...pair, testEventCode, retryTransient })),
   );
 }
 
