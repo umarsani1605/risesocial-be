@@ -2,7 +2,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import prisma from '../config/database.js';
 import { captureEvent } from '../config/posthog.js';
 import { getConfiguredPixelIds, sendEvent } from '../integrations/metaCapi.js';
-import { systemSettingsService } from './admin/systemSettingsService.js';
 
 const SOURCE_URL = 'https://risesocial.org/programs/rise-young-leaders-summit/registration/success';
 
@@ -25,9 +24,6 @@ export async function recordRylsLead({ registrationId, step1, tracking }, reques
   captureEvent(null, 'ryls.lead_created', {
     source: 'backend', lead_id: eventId, edition, scholarship_type: step1.scholarshipType ?? null, ...utm,
   }, request);
-
-  const settings = await systemSettingsService.getSetting('ryls_meta_tracking');
-  if (settings?.leadEnabled === false) return;
 
   const pixelIds = getConfiguredPixelIds();
   if (!pixelIds.length) {

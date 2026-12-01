@@ -5,12 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { recordRylsLead } from '../../../src/services/rylsLeadTracking.js';
 
 const mocks = vi.hoisted(() => ({
-  createMany: vi.fn(), getSetting: vi.fn(), sendEvent: vi.fn(), captureEvent: vi.fn(),
+  createMany: vi.fn(), sendEvent: vi.fn(), captureEvent: vi.fn(),
   getConfiguredPixelIds: vi.fn(), findUnique: vi.fn(),
 }));
 
 vi.mock('../../../src/config/database.js', () => ({ default: { rylsLead: { createMany: mocks.createMany }, rylsPayment: { findUnique: mocks.findUnique } } }));
-vi.mock('../../../src/services/admin/systemSettingsService.js', () => ({ systemSettingsService: { getSetting: mocks.getSetting } }));
 vi.mock('../../../src/integrations/metaCapi.js', () => ({
   sendEvent: mocks.sendEvent, getConfiguredPixelIds: mocks.getConfiguredPixelIds,
 }));
@@ -26,7 +25,6 @@ describe('recordRylsLead', () => {
     vi.clearAllMocks();
     mocks.createMany.mockResolvedValue({ count: 1 });
     mocks.findUnique.mockResolvedValue({ registration_id: 1, status: 'paid', transaction: { customer_email: 'applicant@example.com' } });
-    mocks.getSetting.mockResolvedValue(null);
     mocks.sendEvent.mockResolvedValue([{ pixelId: 'primary', accepted: true }]);
     mocks.getConfiguredPixelIds.mockReturnValue(['primary']);
   });
@@ -36,13 +34,6 @@ describe('recordRylsLead', () => {
     expect(event).toEqual({ eventId: expect.any(String), pixelIds: ['primary'] });
     expect(mocks.sendEvent).toHaveBeenCalledWith(expect.objectContaining({ eventName: 'Lead', eventId: event.eventId }));
     expect(mocks.captureEvent).toHaveBeenCalledWith(null, 'ryls.lead_created', expect.objectContaining({ lead_id: event.eventId }), request);
-  });
-
-  it('tracks the prospect internally with Meta disabled', async () => {
-    mocks.getSetting.mockResolvedValue({ leadEnabled: false });
-    expect(await recordRylsLead(form, request)).toBeUndefined();
-    expect(mocks.captureEvent).toHaveBeenCalledOnce();
-    expect(mocks.sendEvent).not.toHaveBeenCalled();
   });
 
   it('still allows browser tracking if CAPI credentials are absent', async () => {
