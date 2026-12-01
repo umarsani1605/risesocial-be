@@ -970,7 +970,7 @@ model RylsLead {
   event_id   String   @id @db.Uuid
   edition    String   @db.VarChar(32)
   email_hash String   @db.Char(64)
-  draft_id   Int      @unique
+  registration_id Int  @unique
   created_at DateTime @default(now())
 
   @@unique([edition, email_hash])

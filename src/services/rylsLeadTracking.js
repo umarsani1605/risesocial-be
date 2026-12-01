@@ -4,18 +4,17 @@ import { captureEvent } from '../config/posthog.js';
 import { getConfiguredPixelIds, sendEvent } from '../integrations/metaCapi.js';
 import { systemSettingsService } from './admin/systemSettingsService.js';
 
-const SOURCE_URL = 'https://risesocial.org/programs/rise-young-leaders-summit/registration';
+const SOURCE_URL = 'https://risesocial.org/programs/rise-young-leaders-summit/registration/success';
 
-export async function recordRylsLead({ draftId, email, step, formData, scholarshipType, tracking }, request) {
-  const contact = formData?.step1;
-  if (!draftId || step !== 2 || typeof contact?.fullName !== 'string' || !contact.fullName.trim()
-    || typeof contact.whatsapp !== 'string' || !contact.whatsapp.trim()) return;
+export async function recordRylsLead({ registrationId, step1, tracking }, request) {
+  const email = step1?.email?.trim();
+  if (!registrationId || !email) return;
 
   const edition = process.env.RYLS_TRACKING_EDITION || '2027';
   const eventId = randomUUID();
-  const emailHash = createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
+  const emailHash = createHash('sha256').update(email.toLowerCase()).digest('hex');
   const { count } = await prisma.rylsLead.createMany({
-    data: { event_id: eventId, edition, email_hash: emailHash, draft_id: draftId },
+    data: { event_id: eventId, edition, email_hash: emailHash, registration_id: registrationId },
     skipDuplicates: true,
   });
   if (!count) return;
@@ -24,7 +23,7 @@ export async function recordRylsLead({ draftId, email, step, formData, scholarsh
     .filter((key) => typeof tracking?.[key] === 'string' && tracking[key].trim())
     .map((key) => [key, tracking[key].trim()]));
   captureEvent(null, 'ryls.lead_created', {
-    source: 'backend', lead_id: eventId, edition, scholarship_type: scholarshipType ?? null, ...utm,
+    source: 'backend', lead_id: eventId, edition, scholarship_type: step1.scholarshipType ?? null, ...utm,
   }, request);
 
   const settings = await systemSettingsService.getSetting('ryls_meta_tracking');
@@ -41,7 +40,7 @@ export async function recordRylsLead({ draftId, email, step, formData, scholarsh
     eventName: 'Lead',
     eventId,
     eventSourceUrl: SOURCE_URL,
-    userData: { email, phone: contact.whatsapp },
+    userData: { email, phone: step1.whatsapp },
     customData: { content_name: 'RYLS Registration', content_category: 'RYLS' },
     fbp: tracking?.fbp,
     fbc: tracking?.fbc,

@@ -22,7 +22,7 @@ export class RylsDraftService {
             formData,
             scholarshipType: scholarshipType ?? null,
           });
-          return { draftId: updated.id, resumeToken, currentStep: updated.current_step, savedAt: updated.updated_at };
+          return { resumeToken, currentStep: updated.current_step, savedAt: updated.updated_at };
         }
       }
 
@@ -34,7 +34,7 @@ export class RylsDraftService {
         formData,
         scholarshipType: scholarshipType ?? null,
       });
-      return { draftId: created.id, resumeToken: token, currentStep: created.current_step, savedAt: created.created_at };
+      return { resumeToken: token, currentStep: created.current_step, savedAt: created.created_at };
     } catch (error) {
       throw error;
     }

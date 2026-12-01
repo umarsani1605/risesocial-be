@@ -12,14 +12,6 @@ const saveDraftBodySchema = {
       additionalProperties: true,
       description: 'Form data for current step',
     },
-    tracking: {
-      type: 'object',
-      additionalProperties: false,
-      properties: Object.fromEntries(
-        ['fbp', 'fbc', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']
-          .map((key) => [key, { type: 'string', maxLength: 255 }]),
-      ),
-    },
     scholarshipType: {
       type: 'string',
       enum: ['FULLY_FUNDED', 'SELF_FUNDED'],
@@ -48,13 +40,6 @@ const saveDraftResponseDataSchema = {
     resumeToken: { type: 'string' },
     currentStep: { type: 'integer' },
     savedAt: { type: 'string', format: 'date-time' },
-    metaLead: {
-      type: 'object',
-      properties: {
-        eventId: { type: 'string' },
-        pixelIds: { type: 'array', items: { type: 'string' } },
-      },
-    },
   },
 };
 

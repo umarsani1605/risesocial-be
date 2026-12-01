@@ -51,6 +51,7 @@ describe('posthog config helpers', () => {
         source: 'backend',
         posthog_distinct_id: 'anon-123',
         posthog_session_id: 'sess-456',
+        $session_id: 'sess-456',
         request_id: 'req-1',
       },
     });

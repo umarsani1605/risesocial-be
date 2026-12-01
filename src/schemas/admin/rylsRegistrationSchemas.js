@@ -31,6 +31,13 @@ const registrationEntitySchema = {
 const submissionResponseSchema = {
   type: 'object',
   properties: {
+    metaLead: {
+      type: 'object',
+      properties: {
+        eventId: { type: 'string' },
+        pixelIds: { type: 'array', items: { type: 'string' } },
+      },
+    },
     registrationId: { type: 'integer', description: 'Registration ID' },
     submissionId: { type: 'integer', description: 'Submission ID' },
     email: { type: 'string', format: 'email', description: 'Email address' },
@@ -97,6 +104,14 @@ export const submitRegistrationBodySchema = {
     readPolicies: { type: 'string', enum: ['YES', 'NO'] },
     paymentId: { type: ['integer', 'null'], minimum: 1 },
     // Draft cleanup optional field
+    tracking: {
+      type: 'object',
+      additionalProperties: false,
+      properties: Object.fromEntries(
+        ['fbp', 'fbc', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']
+          .map((key) => [key, { type: 'string', maxLength: 255 }]),
+      ),
+    },
     resumeToken: { type: 'string', minLength: 1, maxLength: 64, description: 'Draft resume token to delete on successful submit' },
   },
   additionalProperties: false,
