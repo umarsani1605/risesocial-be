@@ -6,9 +6,16 @@ import schedulePlugin from '@fastify/schedule';
 import toad from 'toad-scheduler';
 
 import { jobSyncSchedulerService } from '../services/shared/jobSyncSchedulerService.js';
+import posthog from '../config/posthog.js';
 
 const { fastifySchedule } = schedulePlugin;
 const { AsyncTask, SimpleIntervalJob } = toad;
+
+// Background tasks bypass setErrorHandler, so report them to PostHog explicitly.
+function reportTaskError(fastify, task, err) {
+  fastify.log.error({ err, task }, `[jobSyncScheduler] ${task} task error`);
+  posthog.captureException(err, undefined, { context: 'scheduler', task });
+}
 
 /**
  * Schedules the admin-configured LinkedIn job sync. The toad-scheduler timer is
@@ -37,7 +44,7 @@ async function jobSyncScheduler(fastify) {
     const syncTask = new AsyncTask(
       'linkedin-sync',
       () => jobSyncSchedulerService.runDueLinkedInSync(fastify.log),
-      (err) => fastify.log.error({ err }, '[jobSyncScheduler] linkedin-sync task error'),
+      (err) => reportTaskError(fastify, 'linkedin-sync', err),
     );
 
     const syncJob = new SimpleIntervalJob(
@@ -49,7 +56,7 @@ async function jobSyncScheduler(fastify) {
     const autoHideTask = new AsyncTask(
       'linkedin-auto-hide',
       () => jobSyncSchedulerService.runDueLinkedInAutoHide(fastify.log),
-      (err) => fastify.log.error({ err }, '[jobSyncScheduler] linkedin-auto-hide task error'),
+      (err) => reportTaskError(fastify, 'linkedin-auto-hide', err),
     );
 
     const autoHideJob = new SimpleIntervalJob(

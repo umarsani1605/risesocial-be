@@ -23,7 +23,7 @@ export class AdminTestimonialsController {
 
       return reply.send(successResponse(result, 'Testimonials retrieved successfully'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   }
 
@@ -41,7 +41,7 @@ export class AdminTestimonialsController {
 
       return reply.send(successResponse(testimonial, 'Testimonial retrieved successfully'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   }
 
@@ -51,14 +51,14 @@ export class AdminTestimonialsController {
       const validation = adminTestimonialsService.validateTestimonialData(request.body, false);
 
       if (!validation.isValid) {
-        return reply.send(errorResponse(`Validation failed: ${validation.errors.join(', ')}`, 400));
+        return reply.status(400).send(errorResponse(`Validation failed: ${validation.errors.join(', ')}`, 400));
       }
 
       const testimonial = await adminTestimonialsService.createTestimonial(request.body);
 
       return reply.code(201).send(successResponse(testimonial, 'Testimonial created successfully'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   }
 
@@ -71,7 +71,7 @@ export class AdminTestimonialsController {
       const validation = adminTestimonialsService.validateTestimonialData(request.body, true);
 
       if (!validation.isValid) {
-        return reply.send(errorResponse(`Validation failed: ${validation.errors.join(', ')}`, 400));
+        return reply.status(400).send(errorResponse(`Validation failed: ${validation.errors.join(', ')}`, 400));
       }
 
       const testimonial = await adminTestimonialsService.updateTestimonial(testimonialId, request.body);
@@ -82,7 +82,7 @@ export class AdminTestimonialsController {
 
       return reply.send(successResponse(testimonial, 'Testimonial updated successfully'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   }
 
@@ -100,7 +100,7 @@ export class AdminTestimonialsController {
 
       return reply.send(successResponse(null, 'Testimonial deleted successfully'));
     } catch (error) {
-      return reply.send(errorResponse(error.message, 500));
+      throw error;
     }
   }
 }

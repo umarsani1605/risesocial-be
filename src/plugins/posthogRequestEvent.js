@@ -1,6 +1,7 @@
+import fp from 'fastify-plugin';
 import posthog, { getPostHogRequestContext } from '../config/posthog.js';
 
-export default async function posthogRequestEvent(fastify) {
+async function posthogRequestEvent(fastify) {
   fastify.addHook('onResponse', async (request, reply) => {
     if (process.env.NODE_ENV !== 'production') return;
 
@@ -16,7 +17,7 @@ export default async function posthogRequestEvent(fastify) {
       event: 'api.request',
       properties: {
         method: request.method,
-        path: request.routerPath ?? request.url.split('?')[0],
+        path: request.routeOptions?.url ?? request.url.split('?')[0],
         status_code: status,
         duration_ms,
         user_id: request.user?.userId ?? null,
@@ -27,7 +28,12 @@ export default async function posthogRequestEvent(fastify) {
         app_env: process.env.NODE_ENV,
         posthog_distinct_id: context.distinctId ?? null,
         posthog_session_id: context.sessionId ?? null,
+        // anon:<ip> fallback must not create a person profile per IP
+        ...(!request.user?.userId && !context.distinctId ? { $process_person_profile: false } : {}),
       },
     });
   });
 }
+
+// fp: without it the onResponse hook stays encapsulated in this plugin and never runs for app routes
+export default fp(posthogRequestEvent, { name: 'posthog-request-event', fastify: '5.x' });

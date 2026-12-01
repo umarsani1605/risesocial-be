@@ -12,7 +12,7 @@ export class AdminInstructorController {
       const instructor = await this.instructorService.createInstructor(request.body);
       return reply.status(201).send(successResponse(instructor, 'Instructor berhasil dibuat'));
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 
@@ -23,12 +23,12 @@ export class AdminInstructorController {
       const instructor = await this.instructorService.updateInstructor(Number(id), request.body);
 
       if (!instructor) {
-        return reply.send(errorResponse('Instructor tidak ditemukan', 404));
+        return reply.status(404).send(errorResponse('Instructor tidak ditemukan', 404));
       }
 
       return reply.send(successResponse(instructor, 'Instructor berhasil diupdate'));
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 
@@ -39,12 +39,12 @@ export class AdminInstructorController {
       const result = await this.instructorService.deleteInstructor(Number(id));
 
       if (!result) {
-        return reply.send(errorResponse('Instructor tidak ditemukan', 404));
+        return reply.status(404).send(errorResponse('Instructor tidak ditemukan', 404));
       }
 
       return reply.send(successResponse(null, 'Instructor berhasil dihapus'));
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 
@@ -65,7 +65,7 @@ export class AdminInstructorController {
         ),
       );
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 
@@ -79,7 +79,7 @@ export class AdminInstructorController {
 
       return reply.send(successResponse(result, 'Instructor berhasil diassign ke academy'));
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 
@@ -90,12 +90,12 @@ export class AdminInstructorController {
       const result = await this.instructorService.removeInstructorFromAcademy(Number(academyId), Number(instructorId));
 
       if (!result) {
-        return reply.send(errorResponse('Assignment tidak ditemukan', 404));
+        return reply.status(404).send(errorResponse('Assignment tidak ditemukan', 404));
       }
 
       return reply.send(successResponse(null, 'Instructor berhasil diremove dari academy'));
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 
@@ -104,7 +104,7 @@ export class AdminInstructorController {
       const stats = await this.instructorService.getInstructorStats();
       return reply.send(successResponse(stats, 'Statistik instructor berhasil diambil'));
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 

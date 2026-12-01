@@ -20,7 +20,7 @@ export class UserInstructorController {
 
       return reply.send(successResponse(result, 'Instructor berhasil diambil'));
     } catch (error) {
-      return reply.send(errorResponse('Gagal mendapatkan instructor', 500, error.message));
+      throw error;
     }
   };
 
@@ -33,12 +33,12 @@ export class UserInstructorController {
       const instructor = await this.instructorService.getInstructorById(Number(id), includeAcademies);
 
       if (!instructor) {
-        return reply.send(errorResponse('Instructor tidak ditemukan', 404));
+        return reply.status(404).send(errorResponse('Instructor tidak ditemukan', 404));
       }
 
       return reply.send(successResponse(instructor, 'Instructor berhasil diambil'));
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 
@@ -59,7 +59,7 @@ export class UserInstructorController {
         ),
       );
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 
@@ -80,7 +80,7 @@ export class UserInstructorController {
         ),
       );
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 
@@ -101,7 +101,7 @@ export class UserInstructorController {
         ),
       );
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 
@@ -122,7 +122,7 @@ export class UserInstructorController {
         ),
       );
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 
@@ -143,7 +143,7 @@ export class UserInstructorController {
         ),
       );
     } catch (error) {
-      return reply.send(errorResponse('Internal server error', 500, error.message));
+      throw error;
     }
   }
 }
