@@ -14,6 +14,9 @@ dotenv.config();
 
 const fastify = Fastify({
   logger: getLoggerConfig(),
+  // nginx runs on the same host: trust X-Forwarded-For only from loopback, so request.ip is the
+  // client (not 127.0.0.1) and direct hits on the Node port cannot spoof it.
+  trustProxy: 'loopback',
 });
 
 // Must run before any plugin or route is registered: child contexts copy the error handler
