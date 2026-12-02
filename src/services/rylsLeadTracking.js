@@ -1,5 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
-import prisma from '../config/database.js';
+import { createHash } from 'node:crypto';
 import { captureEvent } from '../config/posthog.js';
 import { getConfiguredPixelIds, sendEvent } from '../integrations/metaCapi.js';
 
@@ -10,13 +9,7 @@ export async function recordRylsLead({ registrationId, step1, tracking }, reques
   if (!registrationId || !email) return;
 
   const edition = process.env.RYLS_TRACKING_EDITION || '2027';
-  const eventId = randomUUID();
-  const emailHash = createHash('sha256').update(email.toLowerCase()).digest('hex');
-  const { count } = await prisma.rylsLead.createMany({
-    data: { event_id: eventId, edition, email_hash: emailHash, registration_id: registrationId },
-    skipDuplicates: true,
-  });
-  if (!count) return;
+  const eventId = createHash('sha256').update(`ryls-registration:${registrationId}`).digest('hex');
 
   const utm = Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']
     .filter((key) => typeof tracking?.[key] === 'string' && tracking[key].trim())
