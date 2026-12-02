@@ -5,11 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { recordRylsLead } from '../../../src/services/rylsLeadTracking.js';
 
 const mocks = vi.hoisted(() => ({
-  createMany: vi.fn(), sendEvent: vi.fn(), captureEvent: vi.fn(),
-  getConfiguredPixelIds: vi.fn(), findUnique: vi.fn(),
+  sendEvent: vi.fn(), captureEvent: vi.fn(),
+  getConfiguredPixelIds: vi.fn(),
 }));
 
-vi.mock('../../../src/config/database.js', () => ({ default: { rylsLead: { createMany: mocks.createMany }, rylsPayment: { findUnique: mocks.findUnique } } }));
 vi.mock('../../../src/integrations/metaCapi.js', () => ({
   sendEvent: mocks.sendEvent, getConfiguredPixelIds: mocks.getConfiguredPixelIds,
 }));
@@ -23,8 +22,6 @@ const request = { headers: { 'user-agent': 'Browser' }, log: { warn: vi.fn() } }
 describe('recordRylsLead', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.createMany.mockResolvedValue({ count: 1 });
-    mocks.findUnique.mockResolvedValue({ registration_id: 1, status: 'paid', transaction: { customer_email: 'applicant@example.com' } });
     mocks.sendEvent.mockResolvedValue([{ pixelId: 'primary', accepted: true }]);
     mocks.getConfiguredPixelIds.mockReturnValue(['primary']);
   });
@@ -45,22 +42,20 @@ describe('recordRylsLead', () => {
   it('records a saved submission without consulting payment status', async () => {
     expect(await recordRylsLead({ ...form, paymentId: undefined }, request))
       .toEqual({ eventId: expect.any(String), pixelIds: ['primary'] });
-    expect(mocks.findUnique).not.toHaveBeenCalled();
     expect(mocks.sendEvent).toHaveBeenCalledOnce();
   });
 
   it('does not track without a saved registration', async () => {
     expect(await recordRylsLead({ ...form, registrationId: undefined }, request)).toBeUndefined();
-    expect(mocks.createMany).not.toHaveBeenCalled();
     expect(mocks.sendEvent).not.toHaveBeenCalled();
   });
 
-  it('does not emit conversions again on duplicate submissions', async () => {
-    mocks.createMany.mockResolvedValue({ count: 0 });
-    expect(await recordRylsLead(form, request)).toBeUndefined();
-    expect(mocks.createMany).toHaveBeenCalledOnce();
-    expect(mocks.captureEvent).not.toHaveBeenCalled();
-    expect(mocks.sendEvent).not.toHaveBeenCalled();
+  it('reuses a stable ID for the same registration and differs for another registration', async () => {
+    const first = await recordRylsLead(form, request);
+    const retried = await recordRylsLead(form, request);
+    const second = await recordRylsLead({ ...form, registrationId: 2 }, request);
+    expect(first.eventId).toEqual(retried.eventId);
+    expect(second.eventId).not.toEqual(first.eventId);
   });
   it('returns the same lead ID through the final-submit response schema only after a successful save', async () => {
     const controller = new UserRylsRegistrationController();
